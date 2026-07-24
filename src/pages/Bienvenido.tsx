@@ -1,10 +1,21 @@
 import { Link } from 'react-router-dom'
 import { Wine, MapPin, User } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { useHomeBranch } from '@/hooks/useHomeBranch'
+import { branchPath } from '@/lib/homeBranch'
 
 export function Bienvenido() {
   const { user } = useAuth()
+  const { slug: homeSlug } = useHomeBranch()
   const name = user?.email?.split('@')[0] ?? ''
+
+  // This page is where the account-confirmation link lands, and that link is
+  // opened from an email client — often in a fresh tab, sometimes in another
+  // browser — so there's no in-app navigation state to return to. It used to
+  // push everyone to the branch picker unconditionally. When we do know their
+  // branch (remembered from browsing, or from an earlier purchase), take them
+  // there instead of making them choose again.
+  const hasBranch = !!homeSlug
 
   return (
     <div className="mx-auto max-w-lg px-4 py-24 text-center">
@@ -16,16 +27,18 @@ export function Bienvenido() {
         ¡Bienvenido/a{name ? `, ${name}` : ''}!
       </h1>
       <p className="mt-4 text-[var(--color-dark-muted)]">
-        Tu cuenta fue confirmada. Ya sos parte de la comunidad Lo de Granados — elegí tu sucursal para descubrir catas, cursos y el Club DeVinos.
+        {hasBranch
+          ? 'Tu cuenta fue confirmada. Ya sos parte de la comunidad Lo de Granados — te esperan catas, cursos y el Club DeVinos.'
+          : 'Tu cuenta fue confirmada. Ya sos parte de la comunidad Lo de Granados — elegí tu sucursal para descubrir catas, cursos y el Club DeVinos.'}
       </p>
 
       <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
         <Link
-          to="/"
+          to={branchPath(homeSlug)}
           className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[var(--color-wine)] px-6 text-sm font-medium text-white transition-colors hover:bg-[var(--color-wine-dark)]"
         >
           <MapPin size={16} />
-          Elegí tu sucursal
+          {hasBranch ? 'Ir a mi sucursal' : 'Elegí tu sucursal'}
         </Link>
         <Link
           to="/mi-cuenta"
@@ -35,6 +48,15 @@ export function Bienvenido() {
           Mi cuenta
         </Link>
       </div>
+
+      {hasBranch && (
+        <Link
+          to="/"
+          className="mt-6 inline-block text-xs text-[var(--color-muted)] hover:text-[var(--color-dark)] transition-colors"
+        >
+          Ver todas las sucursales
+        </Link>
+      )}
     </div>
   )
 }

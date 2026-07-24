@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { CheckCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/context/AuthContext'
+import { useHomeBranch, rememberHomeBranchOnce } from '@/hooks/useHomeBranch'
+import { branchPath } from '@/lib/homeBranch'
 import { formatPrice } from '@/lib/utils'
 
 const emailType: Record<string, string> = {
@@ -24,7 +26,7 @@ export function PagoExitoso() {
   const preapprovalId = params.get('preapproval_id') ?? ''
   const processed = useRef(false)
 
-  const [branchSlug] = useState<string>(() => {
+  const [cachedSlug] = useState<string>(() => {
     try {
       const raw = sessionStorage.getItem('mp_checkout')
       return raw ? (JSON.parse(raw).branchSlug ?? '') : ''
@@ -32,6 +34,23 @@ export function PagoExitoso() {
       return ''
     }
   })
+
+  // mp_checkout is sessionStorage, i.e. per-tab. MercadoPago's subscription
+  // checkout can land the payer back in a *different* tab (and the Club's
+  // back_url is configured on MP's side), in which case cachedSlug is empty —
+  // which is how "¡Pago aprobado!" ended up linking to "/club", a path that
+  // matches /:branchSlug and renders "no encontramos la sucursal club" with a
+  // "ver todas las sucursales" button. Fall back to the user's own branch, and
+  // only then to the picker.
+  const { slug: homeSlug } = useHomeBranch()
+  const branchSlug = cachedSlug || homeSlug
+
+  // First completed purchase decides which branch this account belongs to,
+  // for every later redirect (see useHomeBranch). Never overwrites an
+  // existing preference.
+  useEffect(() => {
+    if (cachedSlug && user) void rememberHomeBranchOnce(cachedSlug)
+  }, [cachedSlug, user])
 
   useEffect(() => {
     if (processed.current || authLoading) return
@@ -108,13 +127,20 @@ export function PagoExitoso() {
     }
   }, [type, ref, paymentId, preapprovalId, status, user, authLoading])
 
-  const prefix = branchSlug ? `/${branchSlug}` : ''
-  const backLink =
-    type === 'event'  ? `${prefix}/catas`  :
-    type === 'course' ? `${prefix}/cursos` :
-    type === 'plan'   ? `${prefix}/club`   : '/'
-  const backLabel =
-    type === 'event'
+  const section =
+    type === 'event'  ? 'catas'  :
+    type === 'course' ? 'cursos' :
+    type === 'plan'   ? 'club'   : ''
+  // branchPath returns '/' when the slug is unknown, so an unknown branch can
+  // never produce a bare "/catas" | "/cursos" | "/club" — each of those
+  // matches the /:branchSlug route and 404s as a missing sucursal.
+  const backLink = branchPath(branchSlug, section)
+  // The label has to follow the link, not the purchase type: with no branch
+  // the CTA goes to the picker, and promising "ver todas las catas" there
+  // would be a lie.
+  const backLabel = !branchSlug
+    ? 'Elegí tu sucursal'
+    : type === 'event'
       ? 'Ver todas las catas'
       : type === 'course'
         ? 'Ver todos los cursos'
@@ -146,11 +172,14 @@ export function PagoExitoso() {
         >
           {backLabel}
         </Link>
+        {/* Post-purchase, "Mi cuenta" is where the thing they just bought
+            actually is — the entradas' QR codes, and the Club QR. Linking to
+            the home page instead left people with no obvious way to reach it. */}
         <Link
-          to="/"
+          to="/mi-cuenta"
           className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--color-parchment)] px-6 text-sm font-medium text-[var(--color-dark-muted)] transition-colors hover:bg-[var(--color-cream-dark)]"
         >
-          Ir al inicio
+          {type === 'plan' ? 'Ver mi QR del Club' : 'Ver mis entradas'}
         </Link>
       </div>
     </div>

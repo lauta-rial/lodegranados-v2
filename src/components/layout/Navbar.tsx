@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { Menu, X, ChevronDown, LayoutDashboard, LogOut, User } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
@@ -12,6 +12,10 @@ export function Navbar() {
   const { user, signOut } = useAuth()
   const branch = useBranch()
   const navigate = useNavigate()
+  const location = useLocation()
+  // Logging in from the nav should return you to the page you were reading,
+  // not to the branch picker.
+  const returnTo = `${location.pathname}${location.search}`
 
   const isAdmin = getUserRole(user) !== null
   // `||`, not `??` — full_name can be an empty string (e.g. MiCuenta's
@@ -124,21 +128,26 @@ export function Navbar() {
               )}
             </div>
           ) : (
+            /* "Ingresar" used to be a plain grey text link and "Crear cuenta"
+               didn't exist anywhere in the nav — the only solid button was
+               "Unirme al Club", so the two things a new visitor most needs
+               were the least visible things on the bar. Both are real buttons
+               now, with the primary weight on creating an account. */
             <>
               <Link
                 to="/login"
-                className="text-sm font-medium text-[var(--color-dark-muted)] hover:text-[var(--color-dark)] transition-colors"
+                state={{ from: returnTo }}
+                className="rounded-full border border-[var(--color-wine)] px-4 py-2 text-sm font-medium text-[var(--color-wine)] transition-colors hover:bg-[var(--color-wine)]/5"
               >
                 Ingresar
               </Link>
-              {branch && (
-                <Link
-                  to={`${prefix}/club`}
-                  className="rounded-full bg-[var(--color-wine)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-wine-dark)]"
-                >
-                  Unirme al Club
-                </Link>
-              )}
+              <Link
+                to="/register"
+                state={{ from: returnTo }}
+                className="rounded-full bg-[var(--color-wine)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-wine-dark)]"
+              >
+                Crear cuenta
+              </Link>
             </>
           )}
         </div>
@@ -193,20 +202,20 @@ export function Navbar() {
               <>
                 <Link
                   to="/login"
+                  state={{ from: returnTo }}
                   onClick={() => setOpen(false)}
-                  className="text-base font-medium text-[var(--color-dark-muted)]"
+                  className="rounded-full border border-[var(--color-wine)] px-4 py-2.5 text-center text-sm font-medium text-[var(--color-wine)]"
                 >
                   Ingresar
                 </Link>
-                {branch && (
-                  <Link
-                    to={`${prefix}/club`}
-                    onClick={() => setOpen(false)}
-                    className="rounded-full bg-[var(--color-wine)] px-4 py-2 text-center text-sm font-medium text-white"
-                  >
-                    Unirme al Club
-                  </Link>
-                )}
+                <Link
+                  to="/register"
+                  state={{ from: returnTo }}
+                  onClick={() => setOpen(false)}
+                  className="rounded-full bg-[var(--color-wine)] px-4 py-2.5 text-center text-sm font-medium text-white"
+                >
+                  Crear cuenta
+                </Link>
               </>
             )}
           </nav>

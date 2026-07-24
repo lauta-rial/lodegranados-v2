@@ -11,7 +11,7 @@ interface AuthContextValue {
   signOut: () => Promise<void>
   resetPassword: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
-  signInWithGoogle: () => Promise<void>
+  signInWithGoogle: (next?: string) => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -64,10 +64,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }
 
-  async function signInWithGoogle() {
+  // `next` is where to land after Google bounces back. It used to be hardcoded
+  // to '/', which is the branch picker — so signing in from a cata, a curso or
+  // a plan always threw the visitor back to "elegí tu sucursal" and lost what
+  // they were doing. Callers pass the path they want to return to; we fall back
+  // to wherever they currently are rather than to the picker.
+  // Only same-origin absolute paths are accepted — `next` traces back to a URL
+  // param on some call sites, and an unchecked value there is an open redirect
+  // (`//evil.com` is a protocol-relative URL, not a path).
+  async function signInWithGoogle(next?: string) {
+    const candidate = next ?? `${window.location.pathname}${window.location.search}`
+    const safeNext = candidate.startsWith('/') && !candidate.startsWith('//') ? candidate : '/'
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/` },
+      options: { redirectTo: `${window.location.origin}${safeNext}` },
     })
     if (error) throw error
   }

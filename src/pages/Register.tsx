@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { AuthLayout, Field, SubmitButton, ErrorMsg, GoogleButton, Divider, inputClass } from './auth-shared'
@@ -8,6 +8,12 @@ const RESEND_COOLDOWN_SECONDS = 60
 
 export function Register() {
   const { signUp } = useAuth()
+  const location = useLocation()
+  // Where the visitor was headed before being asked to create an account —
+  // carried in from the gate (or from /login). Google returns straight there;
+  // the email flow can't (it leaves the browser), so it keeps going to
+  // /bienvenido, which now knows how to route them onward.
+  const from = (location.state as { from?: string })?.from ?? '/'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -101,7 +107,7 @@ export function Register() {
 
   return (
     <AuthLayout title="Crear cuenta" subtitle="Unite a la comunidad Lo de Granados">
-      <GoogleButton />
+      <GoogleButton next={from} />
       <Divider />
       <form onSubmit={handleSubmit} className="space-y-5">
         <Field label="Email">
@@ -147,7 +153,7 @@ export function Register() {
 
       <p className="mt-6 text-center text-sm text-[var(--color-muted)]">
         ¿Ya tenés cuenta?{' '}
-        <Link to="/login" className="font-medium text-[var(--color-wine)] hover:underline">
+        <Link to="/login" state={{ from }} className="font-medium text-[var(--color-wine)] hover:underline">
           Iniciá sesión
         </Link>
       </p>

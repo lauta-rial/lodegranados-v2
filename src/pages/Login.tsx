@@ -33,7 +33,7 @@ export function Login() {
       title="Bienvenido de vuelta"
       subtitle="Ingresá a tu cuenta de Lo de Granados"
     >
-      <GoogleButton />
+      <GoogleButton next={from} />
       <Divider />
       <form onSubmit={handleSubmit} className="space-y-5">
         <Field label="Email" error={undefined}>
@@ -74,9 +74,11 @@ export function Login() {
         <SubmitButton loading={loading}>Ingresar</SubmitButton>
       </form>
 
+      {/* `from` travels to /register too, so someone who bounces to "crear
+          cuenta" mid-checkout still comes back to what they were buying. */}
       <p className="mt-6 text-center text-sm text-[var(--color-muted)]">
         ¿No tenés cuenta?{' '}
-        <Link to="/register" className="font-medium text-[var(--color-wine)] hover:underline">
+        <Link to="/register" state={{ from }} className="font-medium text-[var(--color-wine)] hover:underline">
           Registrate
         </Link>
       </p>

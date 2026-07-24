@@ -4,6 +4,8 @@ import { CalendarDays, BookOpen, Wine, User, Check, Clock, QrCode, Loader2 } fro
 import { useAuth } from '@/context/AuthContext'
 import { supabase } from '@/lib/supabase'
 import { useBranches } from '@/hooks/useBranches'
+import { useHomeBranch } from '@/hooks/useHomeBranch'
+import { branchPath } from '@/lib/homeBranch'
 import { useMySubscriptions } from '@/hooks/useMySubscriptions'
 import { ClubQr } from '@/components/ClubQr'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -181,9 +183,9 @@ function ProfileForm({ user }: { user: NonNullable<ReturnType<typeof useAuth>['u
 function SubscriptionSection({ userId }: { userId: string }) {
   const { data: subs, isLoading, isError } = useMySubscriptions(userId)
   const { data: branches } = useBranches()
+  const { slug: homeSlug } = useHomeBranch()
   const slugForId = (id: string | null | undefined) =>
     branches?.find((b) => b.id === id)?.slug ?? ''
-  const firstBranch = branches?.[0]
 
   return (
     <section>
@@ -199,13 +201,20 @@ function SubscriptionSection({ userId }: { userId: string }) {
       ) : subs && subs.length > 0 ? (
         <div className="space-y-3">
           {subs.map((sub) => (
-            <SubscriptionCard key={sub.id} sub={sub} planHref={`/${slugForId(sub.branch_id)}/club/${sub.plan_id}`} />
+            <SubscriptionCard
+              key={sub.id}
+              sub={sub}
+              // A row carries its own branch — homeSlug is only for the
+              // (shouldn't-happen) case of a sub whose branch was deleted, so
+              // the card still links somewhere real instead of to "//club/…".
+              planHref={branchPath(slugForId(sub.branch_id) || homeSlug, `club/${sub.plan_id}`)}
+            />
           ))}
         </div>
       ) : (
         <EmptyState
           label="No tenés ninguna suscripción activa."
-          link={firstBranch ? `/${firstBranch.slug}/club` : '/'}
+          link={branchPath(homeSlug, 'club')}
           linkLabel="Ver planes del Club"
         />
       )}
@@ -296,9 +305,9 @@ function useMyRegistrationsRaw(userId: string) {
 
 function ReservationsSection({ userId }: { userId: string }) {
   const { data: branches } = useBranches()
+  const { slug: homeSlug } = useHomeBranch()
   const slugForId = (id: string | null | undefined) =>
     branches?.find((b) => b.id === id)?.slug ?? ''
-  const firstBranch = branches?.[0]
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const { data: raw, isLoading, isError } = useMyRegistrationsRaw(userId)
@@ -329,13 +338,13 @@ function ReservationsSection({ userId }: { userId: string }) {
       ) : isError ? (
         <ErrorState label="No pudimos cargar tus reservas." />
       ) : !data?.length ? (
-        <EmptyState label="No tenés reservas todavía." link={firstBranch ? `/${firstBranch.slug}/catas` : '/'} linkLabel="Ver próximas catas" />
+        <EmptyState label="No tenés reservas todavía." link={branchPath(homeSlug, 'catas')} linkLabel="Ver próximas catas" />
       ) : (
         <div className="space-y-3">
           {data.map((r) => (
             <div key={r.id} className="rounded-2xl border border-[var(--color-parchment)] bg-white overflow-hidden">
               <div className="flex items-center justify-between p-4">
-                <Link to={`/${slugForId(r.event_branch_id)}/catas/${r.event_id}`} className="flex-1 min-w-0 hover:opacity-80 transition-opacity">
+                <Link to={branchPath(slugForId(r.event_branch_id) || homeSlug, `catas/${r.event_id}`)} className="flex-1 min-w-0 hover:opacity-80 transition-opacity">
                   <p className="font-medium text-[var(--color-dark)] truncate">{r.event_title}</p>
                   <p className="mt-0.5 text-sm text-[var(--color-muted)] capitalize">
                     {r.event_date ? formatDate(r.event_date) : '—'}
@@ -398,9 +407,9 @@ function ReservationsSection({ userId }: { userId: string }) {
 
 function EnrollmentsSection({ userId }: { userId: string }) {
   const { data: branches } = useBranches()
+  const { slug: homeSlug } = useHomeBranch()
   const slugForId = (id: string | null | undefined) =>
     branches?.find((b) => b.id === id)?.slug ?? ''
-  const firstBranch = branches?.[0]
 
   const { data: raw, isLoading, isError } = useMyRegistrationsRaw(userId)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -427,11 +436,11 @@ function EnrollmentsSection({ userId }: { userId: string }) {
       ) : isError ? (
         <ErrorState label="No pudimos cargar tus cursos." />
       ) : !data?.length ? (
-        <EmptyState label="No estás inscripto en ningún curso." link={firstBranch ? `/${firstBranch.slug}/cursos` : '/'} linkLabel="Ver cursos disponibles" />
+        <EmptyState label="No estás inscripto en ningún curso." link={branchPath(homeSlug, 'cursos')} linkLabel="Ver cursos disponibles" />
       ) : (
         <div className="space-y-3">
           {data.map((e) => (
-            <Link key={e.id} to={`/${slugForId(e.course_branch_id)}/cursos/${e.course_id}`} className="flex items-center justify-between rounded-2xl border border-[var(--color-parchment)] bg-white p-4 hover:border-[var(--color-wine)]/30 hover:shadow-sm transition-all">
+            <Link key={e.id} to={branchPath(slugForId(e.course_branch_id) || homeSlug, `cursos/${e.course_id}`)} className="flex items-center justify-between rounded-2xl border border-[var(--color-parchment)] bg-white p-4 hover:border-[var(--color-wine)]/30 hover:shadow-sm transition-all">
               <div>
                 <p className="font-medium text-[var(--color-dark)]">{e.course_title}</p>
                 <p className="mt-0.5 text-sm text-[var(--color-muted)]">

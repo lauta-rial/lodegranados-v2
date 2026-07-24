@@ -1,7 +1,8 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
+import { rememberBranchSlug } from '@/lib/homeBranch'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Link } from 'react-router-dom'
 import type { Branch } from '@/types/database'
@@ -29,6 +30,13 @@ export function BranchProvider({ children }: { children: React.ReactNode }) {
     enabled: !!branchSlug,
     retry: false,
   })
+
+  // Last branch actually browsed — the weakest of the home-branch fallbacks,
+  // but the only one a logged-out visitor has. Only recorded once the slug
+  // resolved to a real branch, so a typo'd URL can't poison it.
+  useEffect(() => {
+    if (branch?.slug) rememberBranchSlug(branch.slug)
+  }, [branch?.slug])
 
   if (isLoading) {
     return (
