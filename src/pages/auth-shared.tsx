@@ -83,12 +83,18 @@ export function ErrorMsg({ children }: { children: ReactNode }) {
 // `next` — where Google should drop the user back. Without it the OAuth
 // round trip always landed on "/" (the branch picker), losing whatever they
 // were in the middle of buying.
-export function GoogleButton({ next }: { next?: string } = {}) {
+// `onBeforeAuth` — runs synchronously right before the redirect, so a caller
+// can persist state that has to survive the OAuth round trip (e.g. the
+// checkout intent, so the purchase resumes on return).
+export function GoogleButton({ next, onBeforeAuth }: { next?: string; onBeforeAuth?: () => void } = {}) {
   const { signInWithGoogle } = useAuth()
   return (
     <button
       type="button"
-      onClick={() => signInWithGoogle(next).catch(() => {})}
+      onClick={() => {
+        onBeforeAuth?.()
+        signInWithGoogle(next).catch(() => {})
+      }}
       className="flex h-11 w-full items-center justify-center gap-3 rounded-full border border-[var(--color-parchment)] bg-white text-sm font-medium text-[var(--color-dark)] transition-colors hover:bg-[var(--color-cream-dark)]"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">

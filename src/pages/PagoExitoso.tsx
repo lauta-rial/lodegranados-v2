@@ -37,20 +37,71 @@ export function PagoExitoso() {
 
   // mp_checkout is sessionStorage, i.e. per-tab. MercadoPago's subscription
   // checkout can land the payer back in a *different* tab (and the Club's
-  // back_url is configured on MP's side), in which case cachedSlug is empty —
-  // which is how "¡Pago aprobado!" ended up linking to "/club", a path that
-  // matches /:branchSlug and renders "no encontramos la sucursal club" with a
-  // "ver todas las sucursales" button. Fall back to the user's own branch, and
-  // only then to the picker.
+  // back_url is configured on MP's side), in which case cachedSlug is empty.
+  // That's how "¡Pago aprobado!" ended up linking to "/club" — a path that
+  // matches /:branchSlug and renders "no encontramos la sucursal club".
+  //
+  // When cachedSlug is missing we resolve the branch of THIS purchase from the
+  // DB rather than guessing: for a cata/curso it's the event's branch (keyed
+  // by `ref`); for a plan it's the branch stamped on the subscription row
+  // (keyed by preapproval_id, written asynchronously by send-email, so we
+  // retry a few times). This is what makes the post-purchase CTA point at the
+  // branch actually bought in, not at whatever branch the user last browsed.
   const { slug: homeSlug } = useHomeBranch()
-  const branchSlug = cachedSlug || homeSlug
+  const [resolvedSlug, setResolvedSlug] = useState<string | null>(null)
 
-  // First completed purchase decides which branch this account belongs to,
-  // for every later redirect (see useHomeBranch). Never overwrites an
-  // existing preference.
   useEffect(() => {
-    if (cachedSlug && user) void rememberHomeBranchOnce(cachedSlug)
-  }, [cachedSlug, user])
+    if (cachedSlug) return // already know it, no lookup needed
+    let cancelled = false
+
+    async function resolveEventBranch() {
+      const { data } = await supabase
+        .from('events')
+        .select('branches(slug)')
+        .eq('id', ref)
+        .maybeSingle()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (data as any)?.branches?.slug ?? null
+    }
+
+    async function resolvePlanBranch() {
+      // The subscription row is created by send-email after MP verification,
+      // so on a cross-tab return it may not exist yet — poll briefly.
+      for (let i = 0; i < 5 && !cancelled; i++) {
+        const { data } = await supabase
+          .from('subscriptions')
+          .select('branches(slug)')
+          .eq('preapproval_id', preapprovalId)
+          .maybeSingle()
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const slug = (data as any)?.branches?.slug ?? null
+        if (slug) return slug
+        await new Promise((r) => setTimeout(r, 1500))
+      }
+      return null
+    }
+
+    async function resolve() {
+      let slug: string | null = null
+      if (ref && (type === 'event' || type === 'course')) slug = await resolveEventBranch()
+      else if (preapprovalId && type === 'plan') slug = await resolvePlanBranch()
+      if (!cancelled && slug) setResolvedSlug(slug)
+    }
+    void resolve()
+    return () => { cancelled = true }
+  }, [cachedSlug, ref, preapprovalId, type])
+
+  const branchSlug = cachedSlug || resolvedSlug || homeSlug
+
+  // First completed purchase decides which branch this account belongs to, for
+  // every later redirect (see useHomeBranch). Stamp only from a branch we know
+  // is where the purchase happened (cachedSlug or the DB-resolved slug) — never
+  // from homeSlug, which may be a previously-browsed branch and would persist a
+  // wrong home. rememberHomeBranchOnce never overwrites an existing preference.
+  const purchaseSlug = cachedSlug || resolvedSlug
+  useEffect(() => {
+    if (purchaseSlug && user) void rememberHomeBranchOnce(purchaseSlug)
+  }, [purchaseSlug, user])
 
   useEffect(() => {
     if (processed.current || authLoading) return
@@ -172,15 +223,27 @@ export function PagoExitoso() {
         >
           {backLabel}
         </Link>
-        {/* Post-purchase, "Mi cuenta" is where the thing they just bought
-            actually is — the entradas' QR codes, and the Club QR. Linking to
-            the home page instead left people with no obvious way to reach it. */}
-        <Link
-          to="/mi-cuenta"
-          className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--color-parchment)] px-6 text-sm font-medium text-[var(--color-dark-muted)] transition-colors hover:bg-[var(--color-cream-dark)]"
-        >
-          {type === 'plan' ? 'Ver mi QR del Club' : 'Ver mis entradas'}
-        </Link>
+        {/* For a signed-in buyer, "Mi cuenta" is where the thing they just
+            bought lives — the entradas' QR codes and the Club QR. But a guest
+            (the "Comprar sin cuenta" path) has no session: /mi-cuenta is behind
+            ProtectedRoute and would bounce them to /login, dead-ending them at
+            the purchase they just paid for. Guests get a normal "Ir al inicio"
+            instead. */}
+        {user ? (
+          <Link
+            to="/mi-cuenta"
+            className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--color-parchment)] px-6 text-sm font-medium text-[var(--color-dark-muted)] transition-colors hover:bg-[var(--color-cream-dark)]"
+          >
+            {type === 'plan' ? 'Ver mi QR del Club' : 'Ver mis entradas'}
+          </Link>
+        ) : (
+          <Link
+            to={branchPath(branchSlug)}
+            className="inline-flex h-11 items-center justify-center rounded-full border border-[var(--color-parchment)] px-6 text-sm font-medium text-[var(--color-dark-muted)] transition-colors hover:bg-[var(--color-cream-dark)]"
+          >
+            {branchSlug ? 'Volver a la sucursal' : 'Ir al inicio'}
+          </Link>
+        )}
       </div>
     </div>
   )

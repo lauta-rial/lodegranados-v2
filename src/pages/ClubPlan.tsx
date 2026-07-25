@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { useBranch } from '@/context/BranchContext'
 import { useAuth } from '@/context/AuthContext'
 import { useSubscription } from '@/hooks/useSubscription'
+import { useResumeCheckout } from '@/hooks/useResumeCheckout'
 import { useMySubscriptions } from '@/hooks/useMySubscriptions'
 import { CheckoutModal } from '@/components/CheckoutModal'
 import { ClubQr } from '@/components/ClubQr'
@@ -38,6 +39,18 @@ export function ClubPlan() {
     },
     enabled: !!id,
   })
+
+  // Resume the subscription if the visitor signed in from the gate — but not
+  // if they already hold this plan (they'd land on the QR view anyway). Fires
+  // once plan + branch are loaded and a user exists.
+  useResumeCheckout(
+    { kind: 'plan', id },
+    !!user && !!plan && !!branch && !mySubs?.some((s) => s.plan_id === plan?.id),
+    () => {
+      if (!plan || plan.price == null) return
+      subscribe({ planId: plan.id, planName: plan.name, price: plan.price, branchId: branch?.id ?? '' })
+    },
+  )
 
   if (isLoading) return <PlanLoading />
   if (error || !plan) return <PlanError />
@@ -225,6 +238,7 @@ export function ClubPlan() {
         price={plan.price}
         loading={checkoutLoading}
         error={checkoutError}
+        intent={{ kind: 'plan', id: plan.id }}
       />
     </div>
   )

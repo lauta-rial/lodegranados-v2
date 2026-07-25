@@ -215,7 +215,9 @@ function SubscriptionSection({ userId }: { userId: string }) {
         <EmptyState
           label="No tenés ninguna suscripción activa."
           link={branchPath(homeSlug, 'club')}
-          linkLabel="Ver planes del Club"
+          // With no known branch, branchPath falls back to the picker at '/',
+          // so the label has to match where the link actually goes.
+          linkLabel={homeSlug ? 'Ver planes del Club' : 'Elegí tu sucursal'}
         />
       )}
     </section>
@@ -338,7 +340,7 @@ function ReservationsSection({ userId }: { userId: string }) {
       ) : isError ? (
         <ErrorState label="No pudimos cargar tus reservas." />
       ) : !data?.length ? (
-        <EmptyState label="No tenés reservas todavía." link={branchPath(homeSlug, 'catas')} linkLabel="Ver próximas catas" />
+        <EmptyState label="No tenés reservas todavía." link={branchPath(homeSlug, 'catas')} linkLabel={homeSlug ? 'Ver próximas catas' : 'Elegí tu sucursal'} />
       ) : (
         <div className="space-y-3">
           {data.map((r) => (
@@ -436,7 +438,7 @@ function EnrollmentsSection({ userId }: { userId: string }) {
       ) : isError ? (
         <ErrorState label="No pudimos cargar tus cursos." />
       ) : !data?.length ? (
-        <EmptyState label="No estás inscripto en ningún curso." link={branchPath(homeSlug, 'cursos')} linkLabel="Ver cursos disponibles" />
+        <EmptyState label="No estás inscripto en ningún curso." link={branchPath(homeSlug, 'cursos')} linkLabel={homeSlug ? 'Ver cursos disponibles' : 'Elegí tu sucursal'} />
       ) : (
         <div className="space-y-3">
           {data.map((e) => (

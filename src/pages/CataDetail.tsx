@@ -5,6 +5,7 @@ import { useEvent } from '@/hooks/useEvents'
 import { useBranch } from '@/context/BranchContext'
 import { useAuth } from '@/context/AuthContext'
 import { useCheckout } from '@/hooks/useCheckout'
+import { useResumeCheckout } from '@/hooks/useResumeCheckout'
 import { CheckoutModal } from '@/components/CheckoutModal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Badge } from '@/components/ui/Badge'
@@ -19,6 +20,14 @@ export function CataDetail() {
   const { checkout, loading: checkoutLoading, error: checkoutError } = useCheckout()
   const [modalOpen, setModalOpen] = useState(false)
   const [spots, setSpots] = useState(1)
+
+  // If the visitor signed in from the gate, resume the reservation they were
+  // making — with the ticket count they'd chosen — instead of leaving them on
+  // an inert page. Runs only once the event has loaded and a user is present.
+  useResumeCheckout({ kind: 'cata', id }, !!user && !!event, (intent) => {
+    if (!event) return
+    checkout({ type: 'event', id: event.id, title: event.title, price: event.price ?? 0, spots: intent.spots ?? 1 })
+  })
 
   if (isLoading) return <CataDetailLoading />
   if (error || !event) return <CataDetailError />
@@ -182,6 +191,7 @@ export function CataDetail() {
         spots={spots}
         loading={checkoutLoading}
         error={checkoutError}
+        intent={{ kind: 'cata', id: event.id, spots }}
       />
     </div>
   )

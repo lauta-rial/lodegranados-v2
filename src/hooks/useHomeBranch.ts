@@ -42,7 +42,12 @@ export function useHomeBranch(): { slug: string | null; isLoading: boolean } {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return (regs?.[0] as any)?.events?.branch_id ?? null
     },
-    enabled: !!user?.id && !metaValid,
+    // Wait for branches to load before deciding. metaValid is computed from
+    // `branches?.some(...)`, which is null while branches is still loading —
+    // so without the `!branchesLoading` guard this query fires on every
+    // authenticated page load even for users whose home_branch_slug is set and
+    // would make it moot the instant branches resolves.
+    enabled: !!user?.id && !branchesLoading && !metaValid,
     staleTime: 5 * 60 * 1000,
   })
 

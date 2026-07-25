@@ -5,6 +5,7 @@ import { useCourse } from '@/hooks/useCourses'
 import { useBranch } from '@/context/BranchContext'
 import { useAuth } from '@/context/AuthContext'
 import { useCheckout } from '@/hooks/useCheckout'
+import { useResumeCheckout } from '@/hooks/useResumeCheckout'
 import { CheckoutModal } from '@/components/CheckoutModal'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { formatDate, formatPrice } from '@/lib/utils'
@@ -16,6 +17,13 @@ export function CursoDetail() {
   const { user } = useAuth()
   const { checkout, loading: checkoutLoading, error: checkoutError } = useCheckout()
   const [modalOpen, setModalOpen] = useState(false)
+
+  // Resume the enrollment if the visitor signed in from the gate (see
+  // useResumeCheckout) — fires once the course has loaded and a user exists.
+  useResumeCheckout({ kind: 'curso', id }, !!user && !!course, () => {
+    if (!course) return
+    checkout({ type: 'course', id: course.id, title: course.title, price: course.price ?? 0 })
+  })
 
   if (isLoading) return <Loading />
   if (error || !course) return <ErrorState />
@@ -177,6 +185,7 @@ export function CursoDetail() {
         price={course.price}
         loading={checkoutLoading}
         error={checkoutError}
+        intent={{ kind: 'curso', id: course.id }}
       />
     </div>
   )
