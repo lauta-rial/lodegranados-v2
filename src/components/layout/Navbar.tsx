@@ -47,7 +47,10 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-[var(--color-parchment)] bg-[var(--color-cream)]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link to="/" className="flex flex-col leading-none">
+        {/* Inside a branch, the logo returns to that branch's home, not to the
+            global branch picker. Falls back to the picker only when there's no
+            branch context. */}
+        <Link to={prefix || '/'} className="flex flex-col leading-none">
           <span className="font-display text-xl font-semibold tracking-wide text-[var(--color-dark)]">
             Lo de Granados
           </span>
