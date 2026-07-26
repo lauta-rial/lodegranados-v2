@@ -15,8 +15,9 @@ export function BranchHome() {
 
   return (
     <div>
-      {/* Branch hero */}
-      <section className="relative flex min-h-[60vh] items-end overflow-hidden">
+      {/* Branch hero — kept short enough that the experience cards below start
+          within the first screen. */}
+      <section className="relative flex min-h-[44vh] items-end overflow-hidden">
         <div
           className="absolute inset-0 bg-cover bg-center"
           style={{ backgroundImage: `url(${branch.image_url || DEFAULT_IMAGES.branchHero})` }}
@@ -79,8 +80,8 @@ export function BranchHome() {
       </section>
 
       {/* Experience cards */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-        <div className="mb-12 text-center">
+      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <div className="mb-8 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[var(--color-muted)]">Experiencias</p>
           <h2 className="mt-3 font-display text-4xl font-light text-[var(--color-dark)]">
             ¿Qué querés hacer?
