@@ -1,15 +1,18 @@
 import { Link } from 'react-router-dom'
 import { MapPin, MessageCircle } from 'lucide-react'
 import { useBranch } from '@/context/BranchContext'
+import { DEMO } from '@/lib/demoConfig'
 
 export function Footer() {
   const branch = useBranch()
   const prefix = branch ? `/${branch.slug}` : ''
 
+  // Order: Club DeVinos, Catas, Cursos, Empresas, FAQ. Cursos hidden in demo
+  // mode (route intact). See demoConfig.
   const experienceLinks = [
-    { to: `${prefix}/catas`, label: 'Catas de Vino' },
-    { to: `${prefix}/cursos`, label: 'Cursos' },
     { to: `${prefix}/club`, label: 'Club DeVinos' },
+    { to: `${prefix}/catas`, label: 'Catas de Vino' },
+    ...(DEMO.hideCursos ? [] : [{ to: `${prefix}/cursos`, label: 'Cursos' }]),
     { to: `${prefix}/empresas`, label: 'Eventos Corporativos' },
     { to: `${prefix}/faq`, label: 'Preguntas Frecuentes' },
   ]

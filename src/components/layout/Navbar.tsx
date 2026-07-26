@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '@/context/AuthContext'
 import { useBranch } from '@/context/BranchContext'
 import { getUserRole } from '@/lib/adminRole'
+import { DEMO } from '@/lib/demoConfig'
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
@@ -26,11 +27,13 @@ export function Navbar() {
   const avatarUrl = user?.user_metadata?.avatar_url as string | undefined
 
   const prefix = branch ? `/${branch.slug}` : ''
+  // Order: Club DeVinos, Catas, Cursos, Empresas. Cursos is hidden in demo mode
+  // (the route still works, it's just not linked). See demoConfig.
   const links = branch
     ? [
-        { to: `${prefix}/catas`, label: 'Catas' },
-        { to: `${prefix}/cursos`, label: 'Cursos' },
         { to: `${prefix}/club`, label: 'Club DeVinos' },
+        { to: `${prefix}/catas`, label: 'Catas' },
+        ...(DEMO.hideCursos ? [] : [{ to: `${prefix}/cursos`, label: 'Cursos' }]),
         { to: `${prefix}/empresas`, label: 'Empresas' },
       ]
     : []

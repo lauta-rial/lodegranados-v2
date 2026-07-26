@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { MapPin, ArrowRight } from 'lucide-react'
+import { MapPin, ArrowRight, Lock } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { DEMO, isBranchAccessible } from '@/lib/demoConfig'
 import type { Branch } from '@/types/database'
 
 export function Home() {
@@ -46,7 +47,9 @@ export function Home() {
             Lo de Granados
           </h1>
           <p className="mt-4 max-w-md text-white/70">
-            Catas de vino, cursos de sommelier y Club DeVinos. Encontrá tu sucursal más cercana.
+            {DEMO.hideCursos
+              ? 'Catas de vino y Club DeVinos. Encontrá tu sucursal más cercana.'
+              : 'Catas de vino, cursos de sommelier y Club DeVinos. Encontrá tu sucursal más cercana.'}
           </p>
         </div>
       </section>
@@ -96,18 +99,26 @@ export function Home() {
 }
 
 function BranchCard({ branch }: { branch: Branch }) {
-  return (
-    <Link
-      to={`/${branch.slug}`}
-      className="group flex min-h-[110px] flex-col justify-between rounded-2xl border border-[var(--color-parchment)] bg-white p-5 transition-all hover:border-[var(--color-wine)]/40 hover:shadow-md"
-    >
+  // Demo: every branch card stays visible, but only the accessible one links
+  // anywhere. The rest render as inert, dimmed cards with a "Próximamente"
+  // marker so the network still looks complete without being navigable.
+  const accessible = isBranchAccessible(branch.slug)
+
+  const inner = (
+    <>
       <div className="flex items-start justify-between gap-2">
-        <p className="font-display text-lg font-semibold text-[var(--color-dark)] group-hover:text-[var(--color-wine)] transition-colors">
+        <p className={`font-display text-lg font-semibold text-[var(--color-dark)] transition-colors ${accessible ? 'group-hover:text-[var(--color-wine)]' : ''}`}>
           {branch.name}
         </p>
-        {branch.city && branch.city !== 'Rosario' && (
-          <span className="shrink-0 rounded-full bg-[var(--color-cream-dark)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
-            {branch.city}
+        {accessible ? (
+          branch.city && branch.city !== 'Rosario' && (
+            <span className="shrink-0 rounded-full bg-[var(--color-cream-dark)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+              {branch.city}
+            </span>
+          )
+        ) : (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--color-cream-dark)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-muted)]">
+            <Lock size={9} /> Próximamente
           </span>
         )}
       </div>
@@ -121,11 +132,36 @@ function BranchCard({ branch }: { branch: Branch }) {
         ) : (
           <span />
         )}
-        <ArrowRight
-          size={14}
-          className="shrink-0 text-[var(--color-wine)] opacity-0 transition-opacity group-hover:opacity-100 ml-2"
-        />
+        {accessible && (
+          <ArrowRight
+            size={14}
+            className="shrink-0 text-[var(--color-wine)] opacity-0 transition-opacity group-hover:opacity-100 ml-2"
+          />
+        )}
       </div>
+    </>
+  )
+
+  const base = 'flex min-h-[110px] flex-col justify-between rounded-2xl border border-[var(--color-parchment)] p-5'
+
+  if (!accessible) {
+    return (
+      <div
+        className={`${base} bg-white/60 opacity-60 cursor-not-allowed select-none`}
+        aria-disabled="true"
+        title="Sucursal no disponible en la demo"
+      >
+        {inner}
+      </div>
+    )
+  }
+
+  return (
+    <Link
+      to={`/${branch.slug}`}
+      className={`group ${base} bg-white transition-all hover:border-[var(--color-wine)]/40 hover:shadow-md`}
+    >
+      {inner}
     </Link>
   )
 }

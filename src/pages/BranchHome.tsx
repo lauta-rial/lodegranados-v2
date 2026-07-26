@@ -5,6 +5,7 @@ import { useEvents } from '@/hooks/useEvents'
 import { NewsletterSection } from '@/components/NewsletterSection'
 import { formatDate, formatPrice } from '@/lib/utils'
 import { DEFAULT_IMAGES } from '@/lib/defaultImages'
+import { DEMO } from '@/lib/demoConfig'
 
 export function BranchHome() {
   const branch = useBranch()!
@@ -86,7 +87,33 @@ export function BranchHome() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {/* Order: Club DeVinos, Catas, Cursos. Cursos is hidden in demo mode
+            (route intact, just not surfaced). Grid drops to 2 cols so the two
+            remaining cards don't leave a gap. See demoConfig. */}
+        <div className={`grid grid-cols-1 gap-4 ${DEMO.hideCursos ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
+          <Link
+            to={`${prefix}/club`}
+            className="group relative overflow-hidden rounded-2xl"
+            style={{ minHeight: '260px' }}
+          >
+            <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+              style={{ backgroundImage: `url(${DEFAULT_IMAGES.expClub})` }} />
+            <div className="absolute inset-0"
+              style={{ background: 'linear-gradient(160deg, rgba(44,24,16,0.66) 0%, rgba(92,64,51,0.9) 100%)' }} />
+            <div className="absolute inset-0 flex flex-col justify-between p-8">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/25 backdrop-blur-sm">
+                <Users className="text-white" size={18} />
+              </div>
+              <div>
+                <h3 className="font-display text-2xl font-semibold text-white">Club DeVinos</h3>
+                <p className="mt-2 text-sm text-white/80">Vinos seleccionados cada mes en tu puerta.</p>
+                <div className="mt-4 inline-flex items-center gap-2 text-xs text-white/70 group-hover:text-white transition-colors">
+                  Ver planes <ArrowRight size={12} />
+                </div>
+              </div>
+            </div>
+          </Link>
+
           <Link
             to={`${prefix}/catas`}
             className="group relative overflow-hidden rounded-2xl"
@@ -110,51 +137,30 @@ export function BranchHome() {
             </div>
           </Link>
 
-          <Link
-            to={`${prefix}/cursos`}
-            className="group relative overflow-hidden rounded-2xl"
-            style={{ minHeight: '260px' }}
-          >
-            <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
-              style={{ backgroundImage: `url(${DEFAULT_IMAGES.expCursos})` }} />
-            <div className="absolute inset-0"
-              style={{ background: 'linear-gradient(160deg, rgba(196,149,106,0.68) 0%, rgba(139,94,60,0.9) 100%)' }} />
-            <div className="absolute inset-0 flex flex-col justify-between p-8">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/25 backdrop-blur-sm">
-                <BookOpen className="text-white" size={18} />
-              </div>
-              <div>
-                <h3 className="font-display text-2xl font-semibold text-white">Cursos</h3>
-                <p className="mt-2 text-sm text-white/80">Formación en análisis sensorial y sommelier.</p>
-                <div className="mt-4 inline-flex items-center gap-2 text-xs text-white/70 group-hover:text-white transition-colors">
-                  Ver cursos <ArrowRight size={12} />
+          {!DEMO.hideCursos && (
+            <Link
+              to={`${prefix}/cursos`}
+              className="group relative overflow-hidden rounded-2xl"
+              style={{ minHeight: '260px' }}
+            >
+              <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
+                style={{ backgroundImage: `url(${DEFAULT_IMAGES.expCursos})` }} />
+              <div className="absolute inset-0"
+                style={{ background: 'linear-gradient(160deg, rgba(196,149,106,0.68) 0%, rgba(139,94,60,0.9) 100%)' }} />
+              <div className="absolute inset-0 flex flex-col justify-between p-8">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/25 backdrop-blur-sm">
+                  <BookOpen className="text-white" size={18} />
+                </div>
+                <div>
+                  <h3 className="font-display text-2xl font-semibold text-white">Cursos</h3>
+                  <p className="mt-2 text-sm text-white/80">Formación en análisis sensorial y sommelier.</p>
+                  <div className="mt-4 inline-flex items-center gap-2 text-xs text-white/70 group-hover:text-white transition-colors">
+                    Ver cursos <ArrowRight size={12} />
+                  </div>
                 </div>
               </div>
-            </div>
-          </Link>
-
-          <Link
-            to={`${prefix}/club`}
-            className="group relative overflow-hidden rounded-2xl"
-            style={{ minHeight: '260px' }}
-          >
-            <div className="absolute inset-0 bg-cover bg-center transition-transform duration-500 group-hover:scale-105"
-              style={{ backgroundImage: `url(${DEFAULT_IMAGES.expClub})` }} />
-            <div className="absolute inset-0"
-              style={{ background: 'linear-gradient(160deg, rgba(44,24,16,0.66) 0%, rgba(92,64,51,0.9) 100%)' }} />
-            <div className="absolute inset-0 flex flex-col justify-between p-8">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white/25 backdrop-blur-sm">
-                <Users className="text-white" size={18} />
-              </div>
-              <div>
-                <h3 className="font-display text-2xl font-semibold text-white">Club DeVinos</h3>
-                <p className="mt-2 text-sm text-white/80">Vinos seleccionados cada mes en tu puerta.</p>
-                <div className="mt-4 inline-flex items-center gap-2 text-xs text-white/70 group-hover:text-white transition-colors">
-                  Ver planes <ArrowRight size={12} />
-                </div>
-              </div>
-            </div>
-          </Link>
+            </Link>
+          )}
         </div>
       </section>
 
