@@ -1,0 +1,13 @@
+# Personal media files sitting in the repo root (not part of the app) — these
+# were pushing the deploy upload to 1.7GB and blowing the 100MB file limit.
+/*.webm
+/*.part
+/*.mp4
+
+# Loose screenshots in the repo root (not app assets — those live in public/).
+/*.png
+
+# Local-only artifacts
+/.playwright-mcp
+/dist
+/test-results
