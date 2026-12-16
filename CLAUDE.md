@@ -4,7 +4,7 @@
 
 Boutique winery web app for Lo de Granados (Mendoza, Argentina). Public site for browsing wine tastings (catas), courses (cursos), and wine club subscriptions (Club DeVinos). Admin panel for managing events, courses, plans, subscriptions, registrations, and corporate inquiries.
 
-- **Production v1:** https://lodegranado.vercel.app
+- **Production v1:** ya no existe (al 2026-12-15, lodegranado.vercel.app da DEPLOYMENT_NOT_FOUND)
 - **API v1:** https://api.34.239.137.66.nip.io
 - **Old repo:** lauta-rial/lodegranados-fe (React+NestJS+SQLite)
 - **This is a from-scratch rebuild using MCPs**
@@ -133,7 +133,7 @@ Full schema with column types, relationships, and indexes in `docs/db-schema.md`
 
 ## Infraestructura (actualizado 2026-09-20)
 
-- **Vercel**: proyecto `lodegranados-v2`, cuenta `devops@brightapps.co`, team **BrightApps**
+- **Vercel**: el proyecto `lodegranados-v2` ya no existe en el team **BrightApps** (verificado el 2026-12-15); no hay deploy
   (`brightapps-co`). No es la cuenta personal de Lautaro.
 - **Supabase**: dos proyectos, ojo con los nombres —
   `ccmjlbkvafkwyvehktxt` = **lodegranados-v2 (PROD)**, MCP `supabase-prod`, read-only.
