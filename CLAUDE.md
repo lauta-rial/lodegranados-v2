@@ -129,3 +129,25 @@ Full schema with column types, relationships, and indexes in `docs/db-schema.md`
 - MercadoPago: test with sandbox credentials + `APRO` cardholder
 - Auth: test Supabase email/password + Google OAuth
 - Mobile: test all pages at 375px width
+
+
+## Infraestructura (actualizado 2026-09-20)
+
+- **Vercel**: proyecto `lodegranados-v2`, cuenta `devops@brightapps.co`, team **BrightApps**
+  (`brightapps-co`). No es la cuenta personal de Lautaro.
+- **Supabase**: dos proyectos, ojo con los nombres —
+  `ccmjlbkvafkwyvehktxt` = **lodegranados-v2 (PROD)**, MCP `supabase-prod`, read-only.
+  `khgvxckfwzunyknryyps` = **lodegranados-v2-dev (DEV)**, MCP `supabase-dev`, read-write.
+  Hasta 2026-09-20 el dev estaba mal etiquetado como prod en la config.
+- **Secrets**: en `~/.config/mcp-secrets.env` (fuera del repo, chmod 600). Los `.mcp.json`
+  los referencian con `${VAR}`. Nunca escribir un token dentro del repo.
+- **MCPs**: `trello` y `playwright` son globales (scope `user`); el resto está en el
+  `.mcp.json` de este repo.
+
+## Trello
+
+Board de este proyecto: **BrightApps** — id `65fac13561fbc925f5229310` — trello.com/b/gxyNBep7/brightapps, label `lodegranados` (compartido con los demás productos)
+
+El MCP `trello` guarda el board activo en `~/.trello-mcp/config.json` y **persiste entre
+sesiones y proyectos**. Antes de cualquier lectura o escritura, llamá a
+`set_active_board` con el id de arriba. Nunca asumas el board activo.
